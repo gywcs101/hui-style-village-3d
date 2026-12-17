@@ -9,10 +9,10 @@ async function download([url,size],progress=()=>{}){
  for(let attempt=0;attempt<3;attempt++){
   const abort=new AbortController()
   let timer
-  function reset(){clearTimeout(timer);timer=setTimeout(()=>abort.abort(),16000)}
+  function reset(){clearTimeout(timer);timer=setTimeout(()=>abort.abort(),55000)}
   try{
    reset()
-   const r=await fetch(url+(attempt?'?retry='+attempt:''),{signal:abort.signal})
+   const r=await fetch(url+(attempt===2?'?retry='+attempt:''),{signal:abort.signal})
    if(!r.ok)throw Error('HTTP '+r.status)
    const reader=r.body.getReader(),bytes=new Uint8Array(size)
    let offset=0
@@ -25,6 +25,7 @@ async function download([url,size],progress=()=>{}){
    return bytes
   }catch(e){
    if(attempt===2)throw Error('网络中断或资源下载失败，请重新加载。',{cause:e})
+   progress(0,true)
    await wait(450*(1+attempt))
   }finally{clearTimeout(timer)}
  }
@@ -38,14 +39,14 @@ export async function sceneFiles(keys){
   while(queue.length){
    const file=queue.shift()
    let high=0
-   const bytes=await download(file,n=>{
+   const bytes=await download(file,(n,retrying)=>{
     loaded+=Math.max(0,n-high);high=Math.max(high,n)
-    loader.status('载入山水 · '+(loaded/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB',6+loaded/total*81)
+    loader.status((retrying?'网络较慢，正在重试 · ':'载入山水 · ')+(loaded/1e6).toFixed(1)+' / '+(total/1e6).toFixed(1)+' MB',6+loaded/total*81)
    })
    parts.set(file,bytes)
   }
  }
  loader.status('正在连接场景资源…',5)
- await Promise.all(Array.from({length:4},worker))
+ await Promise.all(Array.from({length:2},worker))
  return chunks.map(files=>new Blob(files.map(f=>parts.get(f))))
 }

@@ -19,7 +19,7 @@ body:has(#loading:not([hidden]))>:not(#loading){visibility:hidden}
   label.textContent=msg
   if(progress!==undefined)bar.style.width=progress+'%'
   clearTimeout(timer)
-  timer=setTimeout(()=>fail('加载时间较长，请检查网络或重新加载。'),65000)
+  timer=setTimeout(()=>fail('加载时间较长，请检查网络或重新加载。'),90000)
  }
  function fail(msg){
   clearTimeout(timer);box.hidden=false;label.textContent=msg;retry.hidden=false
