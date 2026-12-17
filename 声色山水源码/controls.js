@@ -10,7 +10,13 @@ function update(){
 const views=[[-.308,-20,3.4,0,10,3.22,39],[11,-3,3.1,4.6,17,2.8,40],[-7,-36,35,0,1,1,18],[-8,-20,3.58,10,-19.5,3.52,23],[0,-23.6,3.1,0,-60,3.9,24],[2,-34,4.75,13,-17.2,4.63,23]];
 let az,el,f,eye,vel=[0,0,0],stick=[0,0],keys=new Set(),drag=null;
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-function stop(){vel.fill(0);keys.clear();drag=null;stick=[0,0];$('#knob').style.transform='none'}
+let pendingX=0,pendingY=0
+const sensitivity=$('#sensitivity')
+try{sensitivity.value=localStorage.getItem('ckLook')||'65'}catch{}
+sensitivity.oninput=()=>{$('#sensValue').textContent=sensitivity.value+'%'}
+sensitivity.onchange=()=>{try{localStorage.setItem('ckLook',sensitivity.value)}catch{}}
+sensitivity.oninput()
+function stop(){pendingX=pendingY=0;vel.fill(0);keys.clear();drag=null;stick=[0,0];$('#knob').style.transform='none'}
 let flight=null
 function pose(i){
  const [x,y,z,a,b,h,l]=views[i]
@@ -48,6 +54,7 @@ function transit(dt){
 buttons.forEach((b,i)=>b.onclick=()=>select(i));$('#reset').onclick=()=>select(0,false,true);
 onkeydown=e=>{
  if(!ready||document.querySelector('#entry').open)return;
+ if(e.code==='F3'){e.preventDefault();if(!e.repeat)$('#stats').hidden=!$('#stats').hidden;return}
  if(e.key==='?'&&!e.repeat)$('#help').click();
  if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey)$('#mute').click();
  if(e.code==='KeyT'&&!e.repeat)visit.toggle();if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -66,6 +73,13 @@ function move(dx,dy,dz){
  eye=[x*scale,2+y*scale,clamp(z+dz,.35,36)];dirty=true;
 }
 function fly(dt){
+ if(pendingX||pendingY){
+ const k=1-Math.exp(-dt/.022)
+ az+=pendingX*k;el=clamp(el+pendingY*k,-1.556,1.556)
+ pendingX*=1-k;pendingY*=1-k
+ if(Math.abs(pendingX)+Math.abs(pendingY)<.00012)pendingX=pendingY=0
+ dirty=true
+ }
  let key=k=>+keys.has('Key'+k),x=stick[0]+key('D')-key('A'),y=stick[1]+key('W')-key('S'),z=key('E')-key('Q');
  if(flight){if(x||y||z)cancelFlight();else{transit(dt);return}}
  let speed=(keys.has('ShiftLeft')||keys.has('ShiftRight')?11:3.8)/Math.max(1,Math.hypot(x,y,z));
@@ -81,8 +95,8 @@ c.onwheel=e=>{cancelFlight();e.preventDefault();let d=clamp(e.deltaY*.009,-2.4,2
 c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=e};
 c.onlostpointercapture=c.onpointercancel=c.onpointerup=()=>drag=null;
 c.onpointermove=e=>{if(!drag||e.pointerId!==drag.pointerId)return;
- cancelFlight();let k=3.1/Math.min(840,innerWidth);
- az-=(e.clientX-drag.clientX)*k;el=clamp(el+(e.clientY-drag.clientY)*k,-1.556,1.556);visit.turn(Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)*k);drag=e;dirty=true};
+ cancelFlight();let k=.031*Number(sensitivity.value)/Math.min(840,innerWidth);
+ pendingX-=(e.clientX-drag.clientX)*k;pendingY+=(e.clientY-drag.clientY)*k;visit.turn(Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)*k);drag=e;dirty=true};
 const pad=$('#pad');
 function joy(e){let a=pad.getBoundingClientRect(),x=e.clientX-a.left-45,y=e.clientY-a.top-45,l=Math.max(32,Math.hypot(x,y));stick=[x/l,-y/l];$('#knob').style.transform='translate('+x/l*30+'px,'+y/l*30+'px)'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joy(e)};
@@ -92,7 +106,7 @@ for(let k of ['E','Q']){let el=$('#'+k);el.onpointerdown=e=>{el.setPointerCaptur
 select(0,true);
 import {listen,guide} from './visit.js';
 const visit=guide(()=>ready);
-const waterFragment=common+`varying vec3 p;uniform vec2 size;uniform float time,wet;uniform sampler2D refl;
+const waterFragment=common+`varying vec3 p;uniform vec2 size;uniform float time,wet;uniform sampler2D refl;uniform mat4 reflectVP;uniform bool motion;
 float rand(vec2 p){vec3 h=fract(p.xyx*.1031);h+=dot(h,h.yzx+31.32);return fract((h.x+h.y)*h.z);}
 float n(vec2 p){vec2 a=floor(p),q=smoothstep(0.,1.,fract(p));return mix(mix(rand(a),rand(a+vec2(1,0)),q.x),mix(rand(a+vec2(0,1)),rand(a+1.),q.x),q.y);}
 void main(){
@@ -113,7 +127,9 @@ void main(){
  shift*=1.+wind*wind*1.6+.7*heavy;
  shift.y+=.027*splash;
  vec2 blur=(.45+2.2*wind)*shift*(.8+.35*n(x*9.));
- vec3 lake=textureLod(refl,vec2(1.-uv.x,uv.y)+blur,1.62).rgb;
+ vec4 q=reflectVP*vec4(p,1.);
+ vec2 mirrorUV=motion?q.xy/max(.001,q.w)*.5+.5:vec2(1.-uv.x,uv.y);
+ vec3 lake=textureLod(refl,mirrorUV+blur*(motion?.8:1.),motion?.9:1.62).rgb;
  vec3 color=mix(vec3(.006,.018,.017),lake,fresnel);
  color+=vec3(.79,.96,.93)*(.007*a+.009*b+.017*ring);
  color+=vec3(.021,.03,.027)*smoothstep(22.,64.,distanceToEye);
@@ -132,7 +148,7 @@ void main(){
  #include <colorspace_fragment>
 }`;
 const rainV=`#version 300 es
-uniform float time;uniform float wind,rain,night;uniform vec3 eye,rightV,upV,dir;uniform vec2 lens;out float opacity;
+uniform float time;uniform float wind,rain,night,density;uniform vec3 eye,rightV,upV,dir;uniform vec2 lens;out float opacity;
 float rnd(float x){uint a=floatBitsToUint(x);a^=a>>16;a*=0x7feb352du;a^=a>>15;a*=0x846ca68bu;a^=a>>16;return float(a)/4294967296.;}
 float pathY(float x){return -23.+1.6*clamp((x+13.5)/3.6,0.,1.)+1.4*clamp((x+9.9)/3.6,0.,1.)+2.15*clamp((x-4.5)/3.6,0.,1.)+1.95*clamp((x-8.1)/3.6,0.,1.);}
 void main(){
@@ -157,5 +173,5 @@ void main(){
  float d=dot(dir,v);
  gl_Position=vec4(lens*vec2(dot(v,rightV),dot(v,upV)),d*1.00024-.076,d);
 }`,rainF=`#version 300 es
-precision highp float;in float opacity;out vec4 col;void main(){col=vec4(.64,.76,.78,min(.49,opacity));}`;
+precision highp float;uniform float density;in float opacity;out vec4 col;void main(){col=vec4(.64,.76,.78,min(.49,opacity*density));}`;
 

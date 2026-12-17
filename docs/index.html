@@ -50,6 +50,10 @@ footer{justify-content:center;bottom:4vh}#hint{position:absolute;bottom:calc(100
 #tour #end,#off{border:none;background:none}
 .bar{display:flex;align-items:center;justify-content:space-between}
 #levels{margin:14px 0;border-block:1px solid #e7cc9e33;padding:10px 0}
+#stats{position:fixed;left:3vw;top:15vh;z-index:20;padding:12px 17px;border-radius:12px;background:#061c1ed9;color:#fff1cf;pointer-events:none;font:13px/1.8 monospace}
+.clean #stats{display:none}
+#lookSpeed{display:flex;gap:8px;align-items:center;margin-top:12px}
+#lookSpeed input{flex:1}
 #levels label{display:grid;grid-template-columns:54px 1fr 42px;gap:8px;line-height:34px}
 #levels output{text-align:right}
 #levels input{width:100%;min-width:0}
@@ -117,8 +121,8 @@ footer{bottom:12px}
 <header><h1>烟雨呈坎<i>诗境</i></h1><aside><span id="gesture">双击画面 · 天象与机位</span><button id="help" aria-label="游览引导">?</button></aside></header>
 <footer><nav><button class="on">烟雨呈坎</button><button>石桥听雨</button><button>云间古村</button><button>长廊听雨</button><button>空山烟水</button><button>曲廊揽胜</button></nav><span id="hint">正在载入山水…</span><button id="reset">↺ 复位</button></footer><div id="pad"><div id="knob"></div></div><div id="lift"><button id="E" aria-label="上升">↑</button><button id="Q" aria-label="下降">↓</button></div><section hidden id="wx"></section><dialog id="entry"><small>诗 境　 /　皖 南</small><h2>烟雨呈坎</h2><p>隔水看山，凭栏听雨。</p>
 <button id="enter">入境听雨</button><button id="quiet">静音进入</button><br><label><input type="checkbox" autocomplete="off" id="skip"> 仅本次跳过引导，直接畅游</label></dialog>
-<div id="sound" hidden><div class="bar"><strong>山水之声</strong></div>
-<div id="levels"></div><div class="bar"><button id="mute">开启声音 · M</button><label><input id="space" type="checkbox" checked> 空间声</label></div>
+<pre id="stats" hidden></pre><div id="sound" hidden><div class="bar"><strong>山水之声</strong></div>
+<label id="lookSpeed">环视灵敏度<input id="sensitivity" type="range" min="25" max="115" value="65"><output id="sensValue"></output></label><small>F3 显示性能数据</small><div id="levels"></div><div class="bar"><button id="mute">开启声音 · M</button><label><input id="space" type="checkbox" checked> 空间声</label></div>
 <p><label><input id="rumble" type="checkbox" checked> 远雷</label>　<label><input type="checkbox" id="bolts"> 云层闪光</label></p>
 <small>浓云暴雨时可闻远雷。闪光默认关闭。</small>
 <details><summary>录音来源与许可</summary>
@@ -180,4 +184,4 @@ body:has(#loading:not([hidden]))>:not(#loading){visibility:hidden}
  window.addEventListener('error',e=>{if(!box.hidden&&e.message)fail('三维程序初始化失败，请刷新或换用新版浏览器。')})
 })()
 </script>
-<script>window.villageFiles={"!M!":[["lake-0e6937f0a5eb.bin",1500000],["lake-d6fbfa841138.bin",1500000],["lake-fe7e0067fd8d.bin",1500000],["lake-0f8c35a4a069.bin",1500000],["lake-28f9c4eb7616.bin",1500000],["lake-1c06dd1ac148.bin",1500000],["lake-ffcb2390f8d8.bin",1500000],["lake-395bf26ceb7b.bin",18058]],"!VOL!":[["light-d57b7af5f12a.bin",1500000],["light-9b2119410e75.bin",1500000],["light-dd2f767c4779.bin",797942]],"@loop-birds@":[["loop-birds-29d14c22045e.bin",240620]],"@loop-drip@":[["loop-drip-3120e9db3f2c.bin",240620]],"@loop-lake@":[["loop-lake-96dd3856e84b.bin",240620]],"@loop-rain@":[["loop-rain-fb9496c66854.bin",240620]],"@loop-roll@":[["loop-roll-b7e8bead513a.bin",256748]],"@loop-roof@":[["loop-roof-b00ae9c713ac.bin",240620]],"@loop-roof2@":[["loop-roof2-f56c3b778488.bin",240620]],"@loop-stream@":[["loop-stream-02a1e612ccc8.bin",240620]],"@loop-summer-night@":[["loop-summer-night-6a38ff4c494e.bin",240620]],"@loop-wind@":[["loop-wind-d4996ae87fd3.bin",103340]]}</script><script src="scene-eafb36ca83d7.js" onerror="villageLoader.fail('三维程序下载失败，请检查网络并重试。')"></script></html>
+<script>window.villageFiles={"!M!":[["lake-0e6937f0a5eb.bin",1500000],["lake-d6fbfa841138.bin",1500000],["lake-fe7e0067fd8d.bin",1500000],["lake-0f8c35a4a069.bin",1500000],["lake-28f9c4eb7616.bin",1500000],["lake-1c06dd1ac148.bin",1500000],["lake-ffcb2390f8d8.bin",1500000],["lake-395bf26ceb7b.bin",18058]],"!VOL!":[["light-d57b7af5f12a.bin",1500000],["light-9b2119410e75.bin",1500000],["light-dd2f767c4779.bin",797942]],"@loop-birds@":[["loop-birds-29d14c22045e.bin",240620]],"@loop-drip@":[["loop-drip-3120e9db3f2c.bin",240620]],"@loop-lake@":[["loop-lake-96dd3856e84b.bin",240620]],"@loop-rain@":[["loop-rain-fb9496c66854.bin",240620]],"@loop-roll@":[["loop-roll-b7e8bead513a.bin",256748]],"@loop-roof@":[["loop-roof-b00ae9c713ac.bin",240620]],"@loop-roof2@":[["loop-roof2-f56c3b778488.bin",240620]],"@loop-stream@":[["loop-stream-02a1e612ccc8.bin",240620]],"@loop-summer-night@":[["loop-summer-night-6a38ff4c494e.bin",240620]],"@loop-wind@":[["loop-wind-d4996ae87fd3.bin",103340]]}</script><script src="scene-12498e81fc59.js" onerror="villageLoader.fail('三维程序下载失败，请检查网络并重试。')"></script></html>

@@ -14,6 +14,10 @@
 #tour #end,#off{border:none;background:none}
 .bar{display:flex;align-items:center;justify-content:space-between}
 #levels{margin:14px 0;border-block:1px solid #e7cc9e33;padding:10px 0}
+#stats{position:fixed;left:3vw;top:15vh;z-index:20;padding:12px 17px;border-radius:12px;background:#061c1ed9;color:#fff1cf;pointer-events:none;font:13px/1.8 monospace}
+.clean #stats{display:none}
+#lookSpeed{display:flex;gap:8px;align-items:center;margin-top:12px}
+#lookSpeed input{flex:1}
 #levels label{display:grid;grid-template-columns:54px 1fr 42px;gap:8px;line-height:34px}
 #levels output{text-align:right}
 #levels input{width:100%;min-width:0}

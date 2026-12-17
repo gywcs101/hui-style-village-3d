@@ -37,7 +37,14 @@ with sync_playwright() as w:
   assert not p.is_checked('#skip')
   p.click('#quiet')
   assert blocked()
+  p.keyboard.press('F3');assert p.is_visible('#stats')
+  p.keyboard.press('F3');assert not p.is_visible('#stats')
+  assert ev('sensitivity.value')=='65'
+  before=ev('poseNow()[3]')
   p.mouse.move(200,420);p.mouse.down();p.mouse.move(320,420);p.mouse.up()
+  assert ev('poseNow()[3]')==before
+  ev('advance(5)')
+  assert abs(ev('poseNow()[3]')-before)>.23
   step()
   press('Shift');assert blocked()
   if touch:

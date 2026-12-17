@@ -62,10 +62,10 @@ export function listen(w,[x,y,z],az,now){
 export function guide(read){
  const entry=$('entry'),tour=$('tour'),wx=$('wx'),sound=$('sound')
  $('levels').innerHTML=['总音量','雨水','自然','风声','雷声'].map((v,i)=>'<label>'+v+'<input type="range" id="vol'+i+'" value="'+[72,86,66,49,47][i]+'"><output></output></label>').join('')
- const save=()=>{try{localStorage.setItem('ckAudio',JSON.stringify([...sound.querySelectorAll('input')].map(e=>e.type==='range'?e.value:e.checked)))}catch{}}
+ const save=()=>{try{localStorage.setItem('ckAudio',JSON.stringify([...sound.querySelectorAll('input:not(#sensitivity)')].map(e=>e.type==='range'?e.value:e.checked)))}catch{}}
  let pref=[]
  try{pref=JSON.parse(localStorage.getItem('ckAudio')||'[]')}catch{}
- sound.querySelectorAll('input').forEach((e,i)=>{
+ sound.querySelectorAll('input:not(#sensitivity)').forEach((e,i)=>{
  if(e.type==='range'){
  e.value=pref[i]??e.value
  e.oninput=()=>{e.nextSibling.value=e.value+'%';volume()};e.oninput()
