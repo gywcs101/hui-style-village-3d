@@ -1,0 +1,32 @@
+<style>
+#loading{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 100%,#325550,transparent 80%),#102828;display:grid;place-items:center;text-align:center}
+#loading[hidden]{display:none}
+#loading article{width:min(78vw,375px)}
+#loading h2{font:normal clamp(34px,6vw,54px) SimSun,serif;letter-spacing:.15em;margin:16px 0 34px}
+#loading small{letter-spacing:.4em;color:#efd4ac}
+#loadText{font-size:14px;line-height:1.8;letter-spacing:.08em;color:#dfebe3}
+#loadBar{height:3px;background:#ffffff20;border-radius:4px;overflow:hidden}
+#loadBar i{display:block;width:0;height:100%;background:#e4c499;transition:width .25s}
+#retry{margin-top:12px}
+body:has(#loading:not([hidden]))>:not(#loading){visibility:hidden}
+</style>
+<div id="loading"><article><small>诗 境　 /　皖 南</small><h2>烟雨呈坎</h2><div id="loadBar"><i></i></div><p id="loadText" role="status">正在准备三维漫游…</p><button id="retry" hidden>重新加载</button><noscript>请开启 JavaScript 后刷新。</noscript></article></div>
+<script>
+(()=>{
+ const box=document.getElementById('loading'),label=document.getElementById('loadText'),retry=document.getElementById('retry'),bar=box.querySelector('i')
+ let timer
+ function status(msg,progress){
+  label.textContent=msg
+  if(progress!==undefined)bar.style.width=progress+'%'
+  clearTimeout(timer)
+  timer=setTimeout(()=>fail('加载时间较长，请检查网络或重新加载。'),65000)
+ }
+ function fail(msg){
+  clearTimeout(timer);box.hidden=false;label.textContent=msg;retry.hidden=false
+ }
+ retry.onclick=()=>{const url=new URL(location.href);url.searchParams.set('reload',Date.now());location.replace(url)}
+ window.villageLoader={status,fail,done(){clearTimeout(timer);box.hidden=true}}
+ status('正在准备三维漫游…',2)
+ window.addEventListener('error',e=>{if(!box.hidden&&e.message)fail('三维程序初始化失败，请刷新或换用新版浏览器。')})
+})()
+</script>

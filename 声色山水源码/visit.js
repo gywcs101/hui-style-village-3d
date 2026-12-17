@@ -1,3 +1,4 @@
+import {audioBytes} from './assets.js'
 import {settled} from './weather.js'
 const $=id=>document.getElementById(id), clip=x=>Math.min(1,Math.max(0,x))
 const data={rain:'@loop-rain@',lake:'@loop-lake@',wind:'@loop-wind@',birds:'@loop-birds@',night:'@loop-summer-night@',roof:'@loop-roof@',drip:'@loop-drip@',storm:'@loop-roof2@',flow:'@loop-stream@',roll:'@loop-roll@'}
@@ -15,7 +16,7 @@ async function start(){
  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-13;limiter.ratio.value=6
  master.connect(limiter).connect(ctx.destination)
  for(const [id,encoded] of Object.entries(data)){
- ctx.decodeAudioData(Uint8Array.from(atob(encoded),x=>x.charCodeAt(0)).buffer).then(buffer=>{
+ audioBytes(encoded).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
  const gain=ctx.createGain(),pan=ctx.createStereoPanner()
  gain.gain.value=0;gain.connect(pan).connect(master)
  tracks[id]={gain,pan,buffer}
@@ -73,7 +74,7 @@ export function guide(read){
  })
  $('mute').onclick=()=>{if(muted)start();else{muted=true;volume()}}
  document.addEventListener('visibilitychange',volume)
- wx.append(sound)
+ wx.append(sound);sound.hidden=false
  const touch=matchMedia('(pointer:coarse)').matches
  const canvas=document.querySelector('canvas'),nav=[...document.querySelectorAll('nav button')],poems=[...wx.querySelectorAll('.poems button')]
  const pairs=[
@@ -214,7 +215,7 @@ export function guide(read){
  }
  $('enter').onclick=()=>enter(true);$('quiet').onclick=()=>enter(false)
  $('skip').checked=false
- entry.oncancel=()=>end();entry.showModal()
+ entry.oncancel=()=>end(); if(!window.villageLoader)entry.showModal()
  function visit(){
  if(pair()&&stage===2&&selected===pair()[0]&&settled(pair()[1])){stage=3;paint()}
  }

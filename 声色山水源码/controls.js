@@ -47,7 +47,7 @@ function transit(dt){
 }
 buttons.forEach((b,i)=>b.onclick=()=>select(i));$('#reset').onclick=()=>select(0,false,true);
 onkeydown=e=>{
- if(document.querySelector('#entry').open)return;
+ if(!ready||document.querySelector('#entry').open)return;
  if(e.key==='?'&&!e.repeat)$('#help').click();
  if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey)$('#mute').click();
  if(e.code==='KeyT'&&!e.repeat)visit.toggle();if(e.ctrlKey||e.metaKey||e.altKey)return;

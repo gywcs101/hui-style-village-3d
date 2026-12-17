@@ -1,3 +1,5 @@
+import {sceneFiles} from './assets.js';
+const loadUI=window.villageLoader;
 import {U,tick} from './weather.js';
 import {common,skyDome} from './sky.js';
 import * as T from 'three';
@@ -6,16 +8,19 @@ import {finish} from './post.js';
 import {physical} from './material.js';
 const clock={value:0};
 async function unpack(src){
- const b=Uint8Array.from(atob(src),ch=>ch.charCodeAt(0));
+ const b=src;
  return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 async function start(){
- if(!g)throw Error('WebGL2');
+ if(!g)throw Error('无法使用 WebGL 2，请开启浏览器硬件加速并重新启动浏览器。');
+ if(!window.DecompressionStream)throw Error('浏览器不支持模型解压，请更新浏览器。');
  const r=new T.WebGLRenderer({canvas:c,context:g,alpha:false,antialias:true});
  const composite=finish(r);
- const field=new T.Data3DTexture(new Uint8Array(await unpack('!VOL!')),468,456,84);
+ const [lightBytes,modelBytes]=await sceneFiles(['!VOL!',mesh]);
+ loadUI?.status('正在还原模型与光影…',89);
+ const field=new T.Data3DTexture(new Uint8Array(await unpack(lightBytes)),468,456,84);
  field.format=T.RedFormat;field.magFilter=field.minFilter=T.LinearFilter;field.needsUpdate=true;
- const model=await new GLTFLoader().parseAsync(await unpack(mesh),'');
+ const model=await new GLTFLoader().parseAsync(await unpack(modelBytes),'');
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.04,360),mirror=cam.clone();
  const sky=new T.Color(.182,.273,.26);
  scene.background=sky;scene.add(skyDome());
@@ -115,7 +120,10 @@ async function start(){
  rainU.upV.value.set(-S(az)*S(el),C(az)*S(el),C(el));rainU.lens.value.set(lens,lens*aspect);
  composite(scene,cam,c.width,c.height,lens);requestAnimationFrame(frame)
  }
+ loadUI?.status('正在绘制第一帧…',96)
+ await new Promise(resolve=>requestAnimationFrame(resolve))
  ready=true;update();frame(performance.now())
+ if(loadUI)requestAnimationFrame(()=>{if(ready){loadUI.done();document.getElementById('entry').showModal()}})
 }
-function fallback(e){document.querySelector("#entry").close();console.warn(e);ready=false;hint.textContent='无法启动三维渲染，请启用 WebGL 2 并刷新页面';document.getElementById('gesture').textContent=hint.textContent}
+function fallback(e){document.querySelector("#entry").close();console.warn(e);ready=false;hint.textContent=/[一-龥]/.test(e.message||'')?e.message:'三维渲染失败，请开启硬件加速或重新加载。';loadUI?.fail(hint.textContent);document.getElementById('gesture').textContent=hint.textContent}
 c.onwebglcontextlost=fallback;start().catch(fallback);
