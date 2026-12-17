@@ -18,6 +18,31 @@ export function forestLOD(geo){
  return lod
 }
 
+// For small reflections collapse sub-pixel leaf and roof detail only.
+// Other surfaces keep every original vertex, including emissive windows and lamps.
+export function reflectionLOD(geo){
+ const pos=geo.attributes.position, types=geo.attributes._surface
+ if(!types||geo.index||pos.count<3000)return geo
+ const cells=new Map(), index=[], tri=[0,0,0]
+ for(let i=0;i<pos.count;i++){
+  const m=types.getX(i)
+  let id=i
+  if(m===8||m===3){
+   const step=m===8?.095:.055
+   const key=((Math.round(pos.getX(i)/step)*16384+Math.round(pos.getY(i)/step))*16384+Math.round(pos.getZ(i)/step))*2+(m===8?1:0)
+   id=cells.get(key)
+   if(id===undefined){id=i;cells.set(key,id)}
+  }
+  tri[i%3]=id
+  if(i%3===2&&tri[0]!==tri[1]&&tri[1]!==tri[2]&&tri[2]!==tri[0])index.push(tri[0],tri[1],tri[2])
+ }
+ if(!index.length||index.length>pos.count*.92)return geo
+ const lod=new T.BufferGeometry()
+ for(const [name,attr] of Object.entries(geo.attributes))lod.setAttribute(name,attr)
+ lod.setIndex(index);lod.boundingSphere=geo.boundingSphere
+ return lod
+}
+
 export function motionBudget(){
  const stats=document.getElementById('stats')
  let period=0,lastMove=-Infinity,scale=.72,quality=-1,avg=22,lastTune=0,lastReport=0,count=0,wasMoving=false

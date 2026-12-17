@@ -1,4 +1,4 @@
-import {forestLOD,motionBudget} from './performance.js';
+import {forestLOD,reflectionLOD,motionBudget} from './performance.js';
 import {sceneFiles} from './assets.js';
 const loadUI=window.villageLoader;
 import {U,tick} from './weather.js';
@@ -35,7 +35,8 @@ async function start(){
  Object.assign(sun.shadow.camera,{left:-39,right:39,bottom:-39,top:39,near:.5,far:185});
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00036;sun.shadow.normalBias=.032;
  
- const mat=physical(field,clock),lanterns=[],groups=new Map();
+ const quickMirror={value:false},proxies=[]
+ const mat=physical(field,clock,quickMirror),lanterns=[],groups=new Map();
  model.scene.traverse(o=>{if(o.isMesh){let ar=groups.get(o.geometry)||[];ar.push(o);groups.set(o.geometry,ar)}});
  const woods=[]
  for(let [geo,ar] of groups){
@@ -57,12 +58,16 @@ async function start(){
  o.receiveShadow=true;
  o.geometry.computeBoundingSphere();
  o.castShadow=o.geometry.boundingSphere.radius<63&&!o.userData.forest;
+ if(!o.userData.forest){
+  const geo=o.geometry,low=reflectionLOD(geo)
+  if(low!==geo)proxies.push({o,geo,low})
+ }
  }
  lanterns.forEach((o,i)=>U.lanternPos.value[i].copy(o.position));
  const rt=new T.WebGLRenderTarget(800,450,{type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipMapLinearFilter});
  const smallMirror=rt.clone(),reflectVP=new T.Matrix4()
  const water=new T.Mesh(new T.PlaneGeometry(180,180),new T.ShaderMaterial({
- uniforms:{...U,reflectVP:{value:reflectVP},motion:{value:false},refl:{value:rt.texture},time:clock,wet:{value:1},size:{value:new T.Vector2()}},
+ uniforms:{...U,reflectVP:{value:reflectVP},detailMix:{value:1},quickRefl:{value:smallMirror.texture},refl:{value:rt.texture},time:clock,wet:{value:1},size:{value:new T.Vector2()}},
  vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:waterFragment,side:T.DoubleSide}));
  scene.add(water);
@@ -71,13 +76,14 @@ async function start(){
  const drops=new T.LineSegments(lines,new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:rainU,transparent:true,depthWrite:false,
  vertexShader:rainV.replace('#version 300 es','precision highp float;'),fragmentShader:rainF.replace('#version 300 es','')}));
  drops.frustumCulled=false;scene.add(drops);
- let last=0,lastMirror=-1,lastPitch=0,lastYaw=0,mirrorQuick=false
+ let last=0,lastMirror=-1,lastPitch=0,lastYaw=0,mirrorQuick=false,fadeStart=-Infinity,lastLens=0
  const budget=motionBudget(),mirrorEye=new T.Vector3(),shadowDirection=new T.Vector3()
  function resize(){
  const ratio=Math.min(1.65,devicePixelRatio,1920/innerWidth,1200/innerHeight);
  r.setSize(Math.max(1,Math.round(innerWidth*ratio)),Math.max(1,Math.round(innerHeight*ratio)),false);
  rt.setSize(Math.max(1,Math.round(c.width*[.4,.66,.94][Math.max(quality,0)])),Math.max(1,Math.round(c.height*[.4,.66,.94][Math.max(quality,0)])));
- const ratioMirror=[.25,.34,.44][Math.max(quality,0)]
+ fadeStart=-Infinity
+ const ratioMirror=[.20,.28,.35][Math.max(quality,0)]
  smallMirror.setSize(Math.max(1,Math.round(c.width*ratioMirror)),Math.max(1,Math.round(c.height*ratioMirror)))
  lastMirror=-1;shadowAt=-1;dirty=true;
  }
@@ -134,18 +140,43 @@ async function start(){
  }
  // Reproject a slightly wider reflected view between updates so the lake stays anchored.
  const angle=Math.hypot(az-lastYaw,el-lastPitch)
- const refresh=moving?angle>.17/lens||cam.position.distanceToSquared(mirrorEye)>1.6||now-lastMirror>[240,160,110][tier]:
-  now-lastMirror>(document.getElementById('wx').hidden?[450,230,96][tier]:80)
+ // Reprojection alone cannot compensate for parallax. Track every change in viewpoint.
+ const translated=!mirrorEye.equals(cam.position)
+ const refresh=translated||lens!==lastLens||(moving?angle>.17/lens||now-lastMirror>[240,160,110][tier]:
+  now-lastMirror>(document.getElementById('wx').hidden?[450,230,96][tier]:80))
  if(lastMirror<0||moving!==mirrorQuick||refresh){
   const dest=moving?smallMirror:rt
   mirror.copy(cam);mirror.position.z*=-1;mirror.up.set(0,0,-1);mirror.lookAt(look.set(dir[0],dir[1],-dir[2]).add(mirror.position))
   if(moving){mirror.zoom=.77;mirror.updateProjectionMatrix()}
-  drops.visible=water.visible=false;r.setRenderTarget(dest);r.render(scene,mirror);r.setRenderTarget(null)
-  reflectVP.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
-  water.material.uniforms.refl.value=dest.texture
-  water.material.uniforms.motion.value=moving
+  drops.visible=water.visible=false
+  // Only full geometry may write the shared shadow map.
+  const shadowDue=r.shadowMap.needsUpdate
+  if(moving){
+   quickMirror.value=true
+   r.shadowMap.needsUpdate=false
+   for(const {o,low} of proxies)o.geometry=low
+  }
+  try{
+   r.setRenderTarget(dest);r.render(scene,mirror)
+  }finally{
+   r.setRenderTarget(null)
+   if(moving){
+    for(const {o,geo} of proxies)o.geometry=geo
+    quickMirror.value=false
+    r.shadowMap.needsUpdate=shadowDue
+   }
+  }
+  if(moving){
+   reflectVP.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+   fadeStart=-Infinity
+  }else if(mirrorQuick&&lastMirror>=0&&!translated){
+   fadeStart=now
+  }
+  lastLens=lens
   mirrorQuick=moving;lastMirror=now;lastYaw=az;lastPitch=el;mirrorEye.copy(cam.position)
  }
+ const fade=clamp((now-fadeStart)/300,0,1)
+ water.material.uniforms.detailMix.value=moving?0:fade*fade*(3-2*fade)
  dirty=false
  drops.visible=rain>.001;water.visible=true;water.material.uniforms.wet.value=rain*1.7;
  rainU.eye.value.fromArray(eye);rainU.dir.value.fromArray(dir);rainU.rightV.value.set(C(az),S(az),0);

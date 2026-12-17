@@ -1,10 +1,10 @@
 import {U} from './weather.js';
 import {common} from './sky.js';
 import * as T from 'three';
-export function physical(volume,clock){
+export function physical(volume,clock,quickMirror){
  const mat=new T.MeshStandardMaterial({side:T.DoubleSide,flatShading:true});
  mat.onBeforeCompile=s=>{
- Object.assign(s.uniforms,U);s.uniforms.lightField={value:volume};s.uniforms.clock=clock;
+ Object.assign(s.uniforms,U);s.uniforms.quickMirror=quickMirror;s.uniforms.lightField={value:volume};s.uniforms.clock=clock;
  s.vertexShader=common+'attribute vec4 _surface;varying vec4 attrib;varying vec3 pos; uniform float clock;\n'+s.vertexShader.replace('#include <begin_vertex>',`
  vec3 transformed=position;
  attrib=_surface;
@@ -16,7 +16,7 @@ export function physical(volume,clock){
  #endif
  pos=(modelMatrix*localP).xyz;
  `);
- s.fragmentShader=common+`uniform vec3 lanternPos[14];varying vec4 attrib;varying vec3 pos;uniform highp sampler3D lightField;uniform float clock;
+ s.fragmentShader=common+`uniform bool quickMirror;uniform vec3 lanternPos[14];varying vec4 attrib;varying vec3 pos;uniform highp sampler3D lightField;uniform float clock;
  float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
  float n(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(hash(i),hash(i+vec2(1,0)),q.x),mix(hash(i+vec2(0,1)),hash(i+1.),q.x),q.y);}
  `+s.fragmentShader.replace('#include <normal_fragment_maps>',`
@@ -31,14 +31,13 @@ export function physical(volume,clock){
  int m=int(attrib.x+.1);
  vec2 uv=abs(N.z)>.6?p.xy:vec2(abs(N.x)>.65?p.y:p.x,p.z);
  vec2 q=uv+vec2(.76,.32)*dot(p,floor(abs(N)+.5));
- float fine=n(q*69.), mid=n(q*10.);
- float grain=.14*fine+.29*mid+.39*n(q*3.3)+.18*n(q*23.);
+ float grain=quickMirror?.5:.14*n(q*69.)+.29*n(q*10.)+.39*n(q*3.3)+.18*n(q*23.);
  float bump=grain;
  float rough=.58;
  vec3 base=vec3(.008,.011,.012);
  if(m==0){
  vec2 wall=uv*vec2(3.5,.93);
- float pat=.36*n(wall)+.28*n(wall*2.7)+.19*grain+.17*n(wall*6.1);
+ float pat=quickMirror?.47:.36*n(wall)+.28*n(wall*2.7)+.19*grain+.17*n(wall*6.1);
  float stain=smoothstep(.22,.53,pat);
  base=vec3(.84,.827,.75)*(.22+.81*stain)*(.49+.54*smoothstep(.44,1.65,p.z))*(.84+.3*grain);
  base*=mix(vec3(.64,.77,.46),vec3(1.),smoothstep(.33,.64,p.z*.35+pat*.52));rough=.77;
@@ -46,8 +45,8 @@ export function physical(volume,clock){
  if(m==1||m==11||m==7||m==12||m==13){
  vec2 wood=uv;
  if(m==11&&abs(N.z)<.6)wood=uv.yx;
- float w=n(wood*vec2(7.,1.1));float streak=n(wood*vec2(55.,3.)+w*1.5);
- float lines=.52*w+.25*streak+.23*n(wood*vec2(123.,4.7)+w*4.);
+ float w=quickMirror?.5:n(wood*vec2(7.,1.1));float streak=quickMirror?.5:n(wood*vec2(55.,3.)+w*1.5);
+ float lines=quickMirror?.5:.52*w+.25*streak+.23*n(wood*vec2(123.,4.7)+w*4.);
  base=(m==11?vec3(.248,.089,.027):vec3(.059,.029,.015))*(.23+.81*lines)*(.18+1.26*grain);
  bump=.5*grain+.5*lines;rough=.42-.16*streak;
  if(m==7)base=vec3(.31,.024,.018)*(.05+1.49*grain);
@@ -62,7 +61,7 @@ export function physical(volume,clock){
  roughnessFactor=clamp(rough+(m==4||m==11||m==3||m==0?.24*(.9-moisture)-.115*pow(moisture,8.):0.)+.23*(grain-.5),.18,.93);
  diffuseColor.rgb=base;
  vec3 grad=dFdx(bump)*normalize(dFdx(vViewPosition))+dFdy(bump)*normalize(dFdy(vViewPosition));
- normal=normalize(normal+grad*(m==4?.46:.23));
+ if(!quickMirror)normal=normalize(normal+grad*(m==4?.46:.23));
  `).replace('#include <opaque_fragment>',`
  float d=distance(cameraPosition,p);
  outgoingLight*=light;

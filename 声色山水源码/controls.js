@@ -106,7 +106,7 @@ for(let k of ['E','Q']){let el=$('#'+k);el.onpointerdown=e=>{el.setPointerCaptur
 select(0,true);
 import {listen,guide} from './visit.js';
 const visit=guide(()=>ready);
-const waterFragment=common+`varying vec3 p;uniform vec2 size;uniform float time,wet;uniform sampler2D refl;uniform mat4 reflectVP;uniform bool motion;
+const waterFragment=common+`varying vec3 p;uniform vec2 size;uniform float time,wet;uniform sampler2D refl,quickRefl;uniform mat4 reflectVP;uniform float detailMix;
 float rand(vec2 p){vec3 h=fract(p.xyx*.1031);h+=dot(h,h.yzx+31.32);return fract((h.x+h.y)*h.z);}
 float n(vec2 p){vec2 a=floor(p),q=smoothstep(0.,1.,fract(p));return mix(mix(rand(a),rand(a+vec2(1,0)),q.x),mix(rand(a+vec2(0,1)),rand(a+1.),q.x),q.y);}
 void main(){
@@ -127,9 +127,16 @@ void main(){
  shift*=1.+wind*wind*1.6+.7*heavy;
  shift.y+=.027*splash;
  vec2 blur=(.45+2.2*wind)*shift*(.8+.35*n(x*9.));
- vec4 q=reflectVP*vec4(p,1.);
- vec2 mirrorUV=motion?q.xy/max(.001,q.w)*.5+.5:vec2(1.-uv.x,uv.y);
- vec3 lake=textureLod(refl,mirrorUV+blur*(motion?.8:1.),motion?.9:1.62).rgb;
+ vec3 lake=vec3(0.);
+ if(detailMix<1.){
+  vec4 q=reflectVP*vec4(p,1.);
+  vec2 mirrorUV=q.xy/max(.001,q.w)*.5+.5;
+  lake=textureLod(quickRefl,mirrorUV+blur*.8,.55).rgb;
+ }
+ if(detailMix>0.){
+  vec3 full=textureLod(refl,vec2(1.-uv.x,uv.y)+blur,1.62).rgb;
+  lake=mix(lake,full,detailMix);
+ }
  vec3 color=mix(vec3(.006,.018,.017),lake,fresnel);
  color+=vec3(.79,.96,.93)*(.007*a+.009*b+.017*ring);
  color+=vec3(.021,.03,.027)*smoothstep(22.,64.,distanceToEye);
