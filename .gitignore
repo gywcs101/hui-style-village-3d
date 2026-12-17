@@ -1,0 +1,16 @@
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/docs/
+!/声色山水源码/
+/声色山水源码/*
+!/声色山水源码/*.js
+!/声色山水源码/*.css
+!/声色山水源码/*.html
+!/声色山水源码/*.json
+!/声色山水源码/*.gz
+!/声色山水源码/loop-*.mp3
+!/声色山水源码/说明.md
+!/声色山水源码/build.py
+!/声色山水源码/test.py

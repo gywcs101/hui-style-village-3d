@@ -1,0 +1,18 @@
+#wx{position:fixed;right:3vw;top:clamp(72px,13vh,130px);width:min(346px,94vw);max-height:calc(87vh - 90px);padding:19px 22px;border:1px solid #e9d4b63f;background:#092523db;box-shadow:0 20px 80px #001f2244;backdrop-filter:blur(24px);border-radius:22px;overflow:auto;scrollbar-width:thin;scrollbar-color:#bfa57344 transparent;overscroll-behavior:contain;font-size:13px;letter-spacing:1px}
+#wx .row[hidden],.clean #wx,.still #wx{display:none}
+#wx .row{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+#wx strong{font:21px SimSun,serif;letter-spacing:5px}
+#wx #close{padding:1px 9px;background:none;font:22px serif;border:0}
+#hour{font:25px Georgia;color:#f4d6a3}
+#name{color:#f4d6a3}#wx input{width:100%;accent-color:#e7cc9e;cursor:pointer;margin:0;min-width:0}
+#wx .marks{font:11px Georgia;opacity:.65;min-height:15px;margin-bottom:7px}
+#wx select{color:#fff3dd;background:#193937;border:1px solid #efe8ce41;border-radius:8px;padding:4px 8px}
+#wx section{padding:10px 0;margin:9px 0;border-block:1px solid #faf1d42e}
+#wx section label{display:grid;grid-template-columns:51px 1fr 46px;align-items:center;min-height:29px}
+#wx section output{text-align:right;font:13px Georgia}
+.poems{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}
+#wx .poems button,#restore{font:14px SimSun,serif;letter-spacing:2px;padding:8px 0;border-radius:9px}
+#restore{width:100%;color:#e6c695}
+#weather{color:#f5d5a0}
+@media(max-width:760px),(pointer:coarse){#wx{top:auto;bottom:0;right:0;width:100%;max-height:65dvh;border-radius:20px 20px 0 0;padding-bottom:28px}body:has(#wx:not([hidden])):not(.still) :is(#lift,#pad){visibility:hidden}#wx section label{min-height:35px}}
+@media(min-width:761px) and (pointer:fine) and (max-height:770px){#wx{top:70px;max-height:calc(100vh - 90px)}}

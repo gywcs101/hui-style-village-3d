@@ -1,0 +1,78 @@
+#entry,#tour,#sound{color:#fff5de;background:linear-gradient(140deg,#173a37ee,#061f20ea);backdrop-filter:blur(18px);border:1px solid #f9daa554;border-radius:20px;box-shadow:0 16px 65px #001b1e45;padding:20px 24px;font-size:14px;line-height:1.65}
+#entry{text-align:center;padding:42px min(7vw,76px);max-width:94vw}
+#entry::backdrop{background:#001b1e40}
+#entry h2{font:normal clamp(32px,5vw,58px) SimSun,serif;letter-spacing:.2em;margin:20px -10px 0 0}
+#entry p{letter-spacing:.25em;color:#c3d5cb;margin:12px 0 36px}
+#entry label{display:inline-block;font-size:12px;margin-top:22px;color:#bfd0c7}
+#entry small,#step,#sound strong,#sound summary{color:#f1d4a5;letter-spacing:.14em}
+#entry button{margin:3px}
+#enter,#next{background:#f6e5c1;color:#173a37}
+#tour,#sound{position:fixed;width:min(344px,94vw);max-height:74dvh;overflow:auto;right:3vw;top:14vh}
+#tour{left:4vw;top:auto;bottom:19vh;pointer-events:none;padding:14px 20px}
+#tour p{margin:8px 0 12px}
+#tour button,#sound button{padding:6px 13px;pointer-events:auto}
+#tour #end,#off{border:none;background:none}
+.bar{display:flex;align-items:center;justify-content:space-between}
+#levels{margin:14px 0;border-block:1px solid #e7cc9e33;padding:10px 0}
+#levels label{display:grid;grid-template-columns:54px 1fr 42px;gap:8px;line-height:34px}
+#levels output{text-align:right}
+#levels input{width:100%;min-width:0}
+#sound details{overflow-wrap:anywhere;font-size:12px;margin-top:14px}
+summary{cursor:pointer}
+input{accent-color:#efd29d}
+.mark{outline:2px solid #eed29d;outline-offset:3px;box-shadow:0 0 20px #ffd69466}
+.clean :is(#sound,#tour),.still #sound{display:none}
+
+#sound{position:static;width:auto;background:none;border:0;border-top:1px solid #f9daa531;padding:15px 0 0;margin-top:18px;box-shadow:none;backdrop-filter:none;border-radius:0;overflow:visible;max-height:none}
+#gesture{font-size:13px;letter-spacing:2px;margin-right:15px;text-shadow:0 1px 6px #000}
+#tour{width:min(368px,94vw);bottom:18vh}
+#tour button:disabled{display:inline-block;opacity:.54;cursor:default}
+#tour #end{font-size:12px;padding:4px}
+#tasks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px}
+#tasks:empty{display:none}
+#tasks span{font-size:12px;padding:3px 9px;border:1px solid #efd29d43;border-radius:8px;color:#ebdfc9}
+#tasks .ok{background:#426960;color:#ecffed;border-color:transparent}
+#tour #step{letter-spacing:.06em}
+#wx small{font-size:11px;color:#e2d4b9}
+body:has(#wx[hidden]) footer{display:none}
+@media(max-width:760px),(pointer:coarse){
+aside button{font-size:12px;padding:8px 12px}
+#tour{bottom:auto;top:19dvh;left:3vw;width:min(94vw,350px);font-size:13px;padding:10px 13px}
+#tour p{margin:5px 0}
+#tasks{gap:4px;margin-bottom:7px}
+#tasks span{padding:2px 6px}
+body:has(#wx:not([hidden])) #tour{top:1dvh;max-height:40dvh}
+body:has(#tour:not([hidden])) #wx{max-height:56dvh}
+body:has(#wx:not([hidden])) header{visibility:hidden}
+}
+@media(max-height:550px){
+#tour{left:1vw;top:15vh;width:46vw;font-size:12px;bottom:auto;max-height:72vh;padding:7px 10px}
+#entry{padding:10px 20px}#entry p{margin:6px}
+#tour button{padding:3px 7px}
+body:has(#tour:not([hidden])) #wx{width:50vw;right:1vw;bottom:1vh;top:auto;max-height:82vh}
+body:has(#wx:not([hidden])) #tour{top:14vh;max-height:84vh}
+#tasks span{padding:1px 5px}
+#tour p{margin:3px 0}
+#pad,#lift{bottom:68px}
+}
+
+#hint{display:none!important}
+footer{bottom:12px}
+#wx{max-height:calc(100dvh - max(72px,13vh) - 84px)}
+@media(max-width:760px),(pointer:coarse){
+ #wx,body:has(#tour:not([hidden])) #wx{bottom:86px;max-height:calc(64dvh - 86px);border-radius:18px}
+ body:has(#wx:not([hidden])) #tour{max-height:34dvh;pointer-events:auto;overflow:auto}
+ footer{bottom:6px}
+}
+@media(max-height:550px){
+ #wx,body:has(#tour:not([hidden])) #wx{top:8px;bottom:auto;max-height:calc(100dvh - 90px);right:1vw;width:50vw}
+ body:has(#wx:not([hidden])) #tour{top:5px;max-height:calc(100dvh - 92px)}
+ body:has(#wx:not([hidden])) header{visibility:hidden}
+}
+
+@media(min-width:761px) and (pointer:fine) and (min-height:551px){
+ #wx{top:max(91px,13vh);max-height:calc(100dvh - max(91px,13vh) - 82px)}
+}
+@media(max-width:760px) and (min-height:551px){
+ body:has(#tour:not([hidden])) #wx{max-height:40dvh}
+}
